@@ -1288,6 +1288,12 @@ impl PolarisMarket {
     }
 
     /// Redeem `user`'s position after resolution or cancellation.
+    ///
+    /// Known, accepted dust (#6): in the `Cancelled` branch the payout is
+    /// `(by + bn) / 2` with floor division, so an odd `by + bn` strands 1
+    /// stroop per redemption in the contract. `total_supply` is reduced by
+    /// the payout, so the stranded stroop is never owed to anyone and never
+    /// causes insolvency; there is deliberately no sweep entrypoint.
     pub fn redeem(env: Env, user: Address) -> Result<i128, Error> {
         user.require_auth();
         let mut m = load_market(&env)?;
