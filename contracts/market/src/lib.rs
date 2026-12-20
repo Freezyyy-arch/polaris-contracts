@@ -144,8 +144,7 @@ pub enum Error {
     MarketSettledOrCancelled = 9,
     /// `buy`/`sell` after `expiry` on a market that is still `Open`, i.e.
     /// waiting for `settle`/`settle_via_reflector` (or, past the grace
-    /// period, `cancel`). `split`/`merge` stay available until it is
-    /// finalized. Was `TradingClosed` before #58 (same code, `10`).
+    /// period, `cancel`). Also returned by `split`/`merge` after `expiry`. Was `TradingClosed` before #58 (same code, `10`).
     ///
     /// Not to be confused with `MarketSettledOrCancelled`, where the
     /// market is already finalized.
@@ -834,6 +833,9 @@ impl PolarisMarket {
         if m.status != MarketStatus::Open {
             return Err(Error::MarketSettledOrCancelled);
         }
+        if env.ledger().timestamp() >= m.expiry {
+            return Err(Error::MarketExpiredAwaitingSettlement);
+        }
         if amount <= 0 {
             return Err(Error::InvalidAmount);
         }
@@ -858,6 +860,9 @@ impl PolarisMarket {
         let mut m = load_market(&env)?;
         if m.status != MarketStatus::Open {
             return Err(Error::MarketSettledOrCancelled);
+        }
+        if env.ledger().timestamp() >= m.expiry {
+            return Err(Error::MarketExpiredAwaitingSettlement);
         }
         if amount <= 0 {
             return Err(Error::InvalidAmount);
